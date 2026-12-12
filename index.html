@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GI Logbook</title>
+<meta name="claude:search" content="A phone logbook for a gastroenterology fellow. You log endoscopies, inpatient consults and clinic visits in a few taps, get a reminder to check biopsy results on day three, and flag cases for a future case report. Clean teal and white app screens with a bottom tab bar, counts by procedure, and backup by file export.">
+<meta name="theme-color" content="#0b5d57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="GI Logbook">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7f6,#0c1312);--card:light-dark(#fff,#15201e);--ink:light-dark(#10211e,#e6efed);--soft:light-dark(#5b6e6a,#93a8a3);
+--line:light-dark(#dbe4e2,#253330);--acc:#0b5d57;--acc2:light-dark(#0b5d57,#3fb8aa);--accbg:light-dark(#e2f1ef,#123330);
+--warn:#c2410c;--warnbg:light-dark(#fff1e8,#3a1d0e);--flag:#d97706;--flagbg:light-dark(#fff6df,#3a2a08);--ok:#15803d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;font-weight:700;flex:1;letter-spacing:-.01em}
+header small{opacity:.85;font-size:13px}
+main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--soft);display:grid;justify-items:center;gap:2px;min-height:56px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--acc2);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:4px 2px 10px}
+h3{font-size:15px;margin:0 0 8px}
+.muted{color:var(--soft);font-size:14px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.quick button{border:0;border-radius:14px;background:var(--acc);color:#fff;padding:16px 6px;font-weight:650;font-size:16px;min-height:72px;display:grid;gap:2px;justify-items:center}
+.quick button span{font-size:12px;font-weight:500;opacity:.85}
+.row{display:flex;gap:10px;align-items:center;padding:11px 2px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}
+.row .main{flex:1}
+.row b{font-weight:650}
+.row .sub{font-size:13px;color:var(--soft)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accbg);color:var(--acc2);white-space:nowrap}
+.pill.due{background:var(--warnbg);color:var(--warn)}
+.pill.flag{background:var(--flagbg);color:var(--flag)}
+.pill.done{background:transparent;color:var(--ok);padding-inline:0}
+.alert{border-color:var(--warn);background:var(--warnbg)}
+.alert h3{color:var(--warn)}
+.note{border-style:dashed}
+.search{display:flex;gap:8px;margin-bottom:10px}
+input[type=search],input[type=text],input[type=date],input[type=time],textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px}
+textarea{min-height:70px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 13px;font-size:15px;min-height:40px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.fab{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;padding:15px 20px;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.sheet[hidden]{display:none}
+.sheet .top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line);background:var(--card)}
+.sheet .top h2{flex:1;margin:0;text-align:center}
+.link{border:0;background:none;color:var(--acc2);font-weight:600;padding:10px 8px;min-height:44px}
+.link.danger{color:var(--warn)}
+.body{flex:1;overflow-y:auto;padding:12px 14px 30px;-webkit-overflow-scrolling:touch}
+.body .inner{max-width:680px;margin:0 auto}
+.f{margin-bottom:14px}
+.f>label,.f>.lab{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 6px 2px}
+.f .chips{display:flex;flex-wrap:wrap;gap:7px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+.hint{font-size:13px;color:var(--soft);margin:5px 2px 0}
+.hint.seen{color:var(--acc2)}
+.toggle{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;text-align:start;min-height:52px}
+.toggle .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.toggle[aria-pressed=true] .box{background:var(--acc);border-color:var(--acc);color:#fff}
+.toggle.flagt[aria-pressed=true]{border-color:var(--flag);background:var(--flagbg)}
+.toggle.flagt[aria-pressed=true] .box{background:var(--flag);border-color:var(--flag)}
+.toggle span{flex:1}
+.toggle small{display:block;color:var(--soft);font-size:13px}
+.save{padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);display:flex;gap:10px}
+.save button{flex:1;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:17px;min-height:52px;background:var(--acc);color:#fff}
+.save button.sec{background:var(--accbg);color:var(--acc2);flex:.8}
+.btn{border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:650;padding:12px 16px;min-height:46px}
+.btn.sec{background:var(--accbg);color:var(--acc2)}
+.btn.danger{background:var(--warnbg);color:var(--warn)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.err{color:var(--warn);font-size:14px;font-weight:600;margin:4px 2px}
+.bars .b{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bars .t{height:12px;border-radius:6px;background:var(--accbg);overflow:hidden}
+.bars .t i{display:block;height:100%;background:var(--acc2);border-radius:6px}
+.bars .n{text-align:end;font-weight:650}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.nums b{display:block;font-size:28px;line-height:1.1}
+.nums span{font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:start}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:#10211e;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;max-width:620px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast span{flex:1;font-size:15px}
+.toast button{border:0;background:none;color:#7ee0d3;font-weight:700;padding:8px;min-height:40px}
+.dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:grid;place-items:end center;padding:12px}
+.dlg .in{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:520px;margin-bottom:env(safe-area-inset-bottom)}
+.dlg h3{font-size:17px}
+.empty{text-align:center;padding:26px 10px;color:var(--soft)}
+.banner{background:var(--flagbg);color:var(--ink);border:1px solid var(--flag);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.datehead{font-size:13px;font-weight:700;color:var(--soft);margin:14px 4px 4px}
+@media (prefers-reduced-motion:no-preference){.toast{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+</style>
+</head>
+<body>
+<header><h1>GI Logbook</h1><small id="hdrCount"></small></header>
+<main id="view"><p class="empty">Loading…</p></main>
+<nav id="nav">
+<button data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</button>
+<button data-v="endo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="6" r="3"/><path d="M15.5 7.5C9 11 14 17 7 20M4 20h6"/></svg>Endo</button>
+<button data-v="ip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>IP</button>
+<button data-v="opd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 3h6v3H9zM8 11h8M8 15h5"/></svg>OPD</button>
+<button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+</nav>
+<button class="fab" id="fab" hidden>+ Add</button>
+<section class="sheet" id="sheet" hidden>
+<div class="top"><button class="link" id="cancel">Cancel</button><h2 id="sheetTitle"></h2><button class="link danger" id="del" hidden>Delete</button></div>
+<div class="body"><div class="inner" id="form"></div></div>
+<div class="save"><button class="sec" id="saveAnother">Save + next</button><button id="save">Save</button></div>
+</section>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<script>
+{
+const VERSION='1.0.0';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dd=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const fmt=s=>s?parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:parse(s).getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'';
+const rel=s=>{const n=dd(s,today());return n===0?'today':n===-1?'yesterday':n===1?'tomorrow':n<0?(-n)+' days ago':'in '+n+' days'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const BIOPSY_DAYS=3;
+
+const PROCS=['EGD','Colonoscopy','Flexi sig','ERCP','EUS','Enteroscopy','Capsule','PEG','Other'];
+const THERA=['Biopsy','Polypectomy','EMR','Banding','Clips','Injection','APC','Dilatation','Stent','Sphincterotomy','Stone extraction','FNA / FNB','Foreign body'];
+const ROLES=['Observed','Assisted','Did, supervised','Did, independent'];
+const COMPS=['None','Bleeding','Perforation','Pancreatitis','Sedation','Other'];
+const REASONS=['GI bleed','Abnormal LFTs','Jaundice','Pancreatitis','Cirrhosis','IBD','Dysphagia','Diarrhea','Abdominal pain','Other'];
+const VISITS=['New','Follow-up'];
+
+const SECTIONS={
+ endo:{name:'Endoscopy',short:'Endo',fields:[
+  {k:'when',t:'datemrn'},
+  {k:'proc',t:'chips',multi:1,o:PROCS,l:'Procedure',req:1},
+  {k:'indication',t:'text',l:'Indication',list:1},
+  {k:'findings',t:'text',l:'Findings',list:1},
+  {k:'thera',t:'chips',multi:1,o:THERA,l:'What was done (optional)'},
+  {k:'role',t:'chips',o:ROLES,l:'Your role',remember:1},
+  {k:'supervisor',t:'text',l:'Supervisor',list:1,remember:1},
+  {k:'biopsy',t:'biopsy'},
+  {k:'comp',t:'chips',o:COMPS,l:'Complication (optional)'},
+  {k:'flag',t:'flag'},
+  {k:'notes',t:'area',l:'Notes (optional)'}]},
+ ip:{name:'Inpatient',short:'IP',fields:[
+  {k:'when',t:'datemrn'},
+  {k:'reason',t:'chips',o:REASONS,l:'Reason for consult',req:1},
+  {k:'diagnosis',t:'text',l:'Diagnosis',list:1},
+  {k:'plan',t:'area',l:'Plan (optional)'},
+  {k:'flag',t:'flag'}]},
+ opd:{name:'Clinic',short:'OPD',fields:[
+  {k:'when',t:'datemrn'},
+  {k:'visit',t:'chips',o:VISITS,l:'Visit',remember:1,req:1},
+  {k:'diagnosis',t:'text',l:'Diagnosis',list:1,req:1},
+  {k:'plan',t:'area',l:'Plan (optional)'},
+  {k:'flag',t:'flag'}]}
+};
+
+/* ---------- storage: IndexedDB on this phone only ---------- */
+const store={db:null,mem:null,
+ open(){return new Promise(res=>{try{const r=indexedDB.open('gi-logbook',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('entries',{keyPath:'id'});r.result.createObjectStore('kv')};
+  r.onsuccess=()=>{this.db=r.result;this.db.onversionchange=()=>this.db.close();res(true)};r.onerror=()=>{this.mem={entries:{},kv:{}};res(false)};r.onblocked=()=>{}}catch(e){this.mem={entries:{},kv:{}};res(false)}})},
+ run(name,mode,fn){if(this.mem)return Promise.resolve(fn(null));return new Promise((res,rej)=>{const t=this.db.transaction(name,mode);const req=fn(t.objectStore(name));t.oncomplete=()=>res(req&&'result'in req?req.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+ all(){return this.mem?Promise.resolve(Object.values(this.mem.entries)):this.run('entries','readonly',s=>s.getAll())},
+ put(e){if(this.mem){this.mem.entries[e.id]=e;return Promise.resolve()}return this.run('entries','readwrite',s=>s.put(e))},
+ del(id){if(this.mem){delete this.mem.entries[id];return Promise.resolve()}return this.run('entries','readwrite',s=>s.delete(id))},
+ get(k){if(this.mem)return Promise.resolve(this.mem.kv[k]);return this.run('kv','readonly',s=>s.get(k))},
+ set(k,v){if(this.mem){this.mem.kv[k]=v;return Promise.resolve()}return this.run('kv','readwrite',s=>s.put(v,k))}
+};
+
+let entries=[],settings={remindTime:'09:00',lastBackup:null,last:{}},view='home',query='',filter='all',editing=null,draft=null;
+const isPreview=/claude|claudeusercontent|localhost-preview/.test(location.hostname);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+
+const sortE=()=>entries.sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created));
+const saveSettings=()=>store.set('settings',settings).catch(()=>{});
+const bySec=s=>entries.filter(e=>e.section===s);
+const dueList=()=>entries.filter(e=>e.section==='endo'&&e.biopsy&&e.biopsy.taken&&!e.biopsy.resultDate).sort((a,b)=>a.biopsy.due.localeCompare(b.biopsy.due));
+
+function summary(e){
+ if(e.section==='endo')return (e.proc||[]).join(' + ')+(e.thera&&e.thera.length?' · '+e.thera.join(', '):'');
+ if(e.section==='ip')return [e.reason,e.diagnosis].filter(Boolean).join(' · ');
+ return [e.visit,e.diagnosis].filter(Boolean).join(' · ');
+}
+function sub(e){
+ const bits=[];
+ if(e.section==='endo'){if(e.role)bits.push(e.role);if(e.supervisor)bits.push(e.supervisor);if(e.indication)bits.push(e.indication)}
+ if(e.section==='ip'&&e.plan)bits.push(e.plan);
+ if(e.section==='opd'&&e.plan)bits.push(e.plan);
+ return bits.join(' · ');
+}
+function biopsyPill(e){
+ if(!(e.biopsy&&e.biopsy.taken))return '';
+ if(e.biopsy.resultDate)return '<span class="pill done">Result in</span>';
+ const n=dd(e.biopsy.due,today());
+ return n<=0?`<span class="pill due">Biopsy ${n<0?'overdue':'due today'}</span>`:`<span class="pill">Biopsy due ${esc(fmt(e.biopsy.due))}</span>`;
+}
+function rowHTML(e,showSec){
+ return `<div class="row" data-id="${esc(e.id)}"><div class="main"><div><b>MRN ${esc(e.mrn)}</b> <span class="muted">· ${esc(fmt(e.date))}${showSec?' · '+SECTIONS[e.section].short:''}</span>${e.sample?' <span class="pill">sample</span>':''}</div><div>${esc(summary(e))}</div>${sub(e)?`<div class="sub">${esc(sub(e))}</div>`:''}</div><div style="display:grid;gap:4px;justify-items:end">${e.flag?'<span class="pill flag">★ Case</span>':''}${biopsyPill(e)}</div></div>`;
+}
+
+/* ---------- views ---------- */
+function render(){
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
+ $('#fab').hidden=!SECTIONS[view];
+ if(SECTIONS[view])$('#fab').textContent='+ '+SECTIONS[view].name;
+ $('#hdrCount').textContent=entries.length?entries.length+' entries':'';
+ const v=$('#view');
+ if(view==='home')v.innerHTML=homeHTML();
+ else if(view==='more')v.innerHTML=moreHTML();
+ else v.innerHTML=listHTML(view);
+ updateBadge();
+}
+function homeHTML(){
+ const t=today();let h='';
+ if(isPreview)h+=`<div class="banner">This is a try-out copy. Use made-up cases only. It may not keep what you type.</div>`;
+ else if(isIOS&&!standalone)h+=`<div class="banner"><b>Add this to your Home Screen first.</b> Tap Share, then Add to Home Screen, and log cases only from the icon. On iPhone, Safari and the Home Screen app keep separate data.</div>`;
+ if(store.mem&&!isPreview)h+=`<div class="banner">This browser is not letting the logbook save. Entries will be lost when you close it.</div>`;
+ const due=dueList(),now=due.filter(e=>e.biopsy.due<=t),soon=due.filter(e=>e.biopsy.due>t);
+ if(now.length)h+=`<div class="card alert"><h3>Biopsy results to check (${now.length})</h3>${now.map(e=>`<div class="row" data-due="${esc(e.id)}"><div class="main"><b>MRN ${esc(e.mrn)}</b> <span class="muted">· ${esc((e.proc||[]).join(' + '))} on ${esc(fmt(e.date))}</span><div class="sub">Due ${esc(rel(e.biopsy.due))}. Tap to add the result.</div></div><span class="pill due">Add result</span></div>`).join('')}</div>`;
+ h+=`<div class="quick"><button data-add="endo">+ Endo<span>scope</span></button><button data-add="ip">+ IP<span>inpatient</span></button><button data-add="opd">+ OPD<span>clinic</span></button></div>`;
+ if(soon.length)h+=`<div class="card"><h3>Biopsies pending (${soon.length})</h3>${soon.map(e=>`<div class="row" data-due="${esc(e.id)}"><div class="main"><b>MRN ${esc(e.mrn)}</b> <span class="muted">· ${esc((e.proc||[]).join(' + '))}</span><div class="sub">Result check ${esc(rel(e.biopsy.due))}, ${esc(fmt(e.biopsy.due))}</div></div></div>`).join('')}</div>`;
+ const td=entries.filter(e=>e.date===t);
+ h+=`<div class="card"><h3>Today: ${td.length} ${td.length===1?'entry':'entries'}</h3>${td.length?td.map(e=>rowHTML(e,1)).join(''):'<p class="muted" style="margin:0">Nothing logged yet today.</p>'}</div>`;
+ const fl=entries.filter(e=>e.flag).length;
+ if(fl)h+=`<div class="card"><div class="row" data-goflag="1" style="padding:0"><div class="main"><b>${fl} case${fl===1?'':'s'} flagged</b> for a case report or series</div><span class="pill flag">View</span></div></div>`;
+ if(entries.filter(e=>!e.sample).length&&!isPreview){const days=settings.lastBackup?dd(today(),settings.lastBackup.slice(0,10)):null;
+  if(days===null||days>=7)h+=`<div class="card note"><b>${days===null?'No backup yet.':'Last backup '+days+' days ago.'}</b> <span class="muted">Your entries live only on this phone.</span><div class="btns" style="margin-top:8px"><button class="btn" data-act="backup">Back up now</button></div></div>`}
+ return h;
+}
+function match(e,q){if(!q)return true;q=q.toLowerCase();return JSON.stringify([e.mrn,summary(e),sub(e),e.findings,e.notes,e.flagNote,e.biopsy&&e.biopsy.result]).toLowerCase().includes(q)}
+function listHTML(s){
+ const sec=SECTIONS[s];let list=bySec(s);
+ const f=[['all','All'],['flag','★ Flagged']];if(s==='endo')f.push(['bx','Biopsy pending']);
+ if(filter==='flag')list=list.filter(e=>e.flag);
+ if(filter==='bx')list=list.filter(e=>e.biopsy&&e.biopsy.taken&&!e.biopsy.resultDate);
+ list=list.filter(e=>match(e,query));
+ let h=`<h2>${sec.name} <span class="muted">(${bySec(s).length})</span></h2><div class="search"><input type="search" id="q" placeholder="Search MRN, diagnosis, findings" value="${esc(query)}" inputmode="search"></div><div class="filters">${f.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}</div>`;
+ if(!list.length)return h+`<div class="card empty">${bySec(s).length?'No matches.':'No '+sec.name.toLowerCase()+' entries yet. Tap + to add one.'}</div>`;
+ let last='',out='';
+ for(const e of list.slice(0,300)){if(e.date!==last){if(out)out+='</div>';out+=`<div class="datehead">${esc(fmt(e.date))}</div><div class="card" style="padding:4px 12px">`;last=e.date}out+=rowHTML(e)}
+ out+='</div>';if(list.length>300)out+=`<p class="muted">Showing the newest 300. Search to find older ones.</p>`;
+ return h+out;
+}
+function bars(obj){const arr=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const max=Math.max(1,...arr.map(a=>a[1]));
+ return arr.length?`<div class="bars">${arr.map(([k,n])=>`<div class="b"><span>${esc(k)}</span><div class="t"><i style="width:${(n/max*100).toFixed(1)}%"></i></div><span class="n">${n}</span></div>`).join('')}</div>`:'<p class="muted">None yet.</p>'}
+function moreHTML(){
+ const real=entries,endo=real.filter(e=>e.section==='endo');
+ const pc={},tc={},grid={};
+ for(const e of endo){for(const p of e.proc||[]){pc[p]=(pc[p]||0)+1;grid[p]=grid[p]||{};const r=e.role||'Not set';grid[p][r]=(grid[p][r]||0)+1}for(const t of e.thera||[])tc[t]=(tc[t]||0)+1}
+ const rc={};for(const e of real.filter(e=>e.section==='ip'))rc[e.reason]=(rc[e.reason]||0)+1;
+ const ym=today().slice(0,7),month=real.filter(e=>e.date.startsWith(ym)).length;
+ const roles=[...ROLES,'Not set'].filter(r=>Object.values(grid).some(g=>g[r]));
+ let h=`<h2>Your numbers</h2><div class="card nums"><div><b>${endo.length}</b><span>Endoscopy</span></div><div><b>${bySec('ip').length}</b><span>Inpatient</span></div><div><b>${bySec('opd').length}</b><span>Clinic</span></div></div>
+ <div class="card"><h3>Procedures</h3><p class="muted" style="margin-top:-4px">${month} entries this month in all sections.</p>${bars(pc)}</div>`;
+ if(roles.length)h+=`<div class="card"><h3>Procedures by your role</h3><div class="scroll"><table><thead><tr><th>Procedure</th>${roles.map(r=>`<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${Object.keys(grid).map(p=>`<tr><td>${esc(p)}</td>${roles.map(r=>`<td>${grid[p][r]||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+ h+=`<div class="card"><h3>What was done</h3>${bars(tc)}</div><div class="card"><h3>Inpatient consults by reason</h3>${bars(rc)}</div>`;
+ h+=`<h2>Backup</h2><div class="card"><p class="muted" style="margin-top:0">Entries are stored only on this phone. Nothing is sent anywhere. Save a backup file to Files or iCloud Drive every week. If you delete the app icon, the entries go with it.</p>
+ <p style="margin:6px 0 10px"><b>Last backup:</b> ${settings.lastBackup?esc(fmt(settings.lastBackup.slice(0,10))):'never'}</p>
+ <div class="btns"><button class="btn" data-act="backup">Save backup file</button><button class="btn sec" data-act="csv">Export spreadsheet (CSV)</button><button class="btn sec" data-act="import">Restore from backup</button></div></div>
+ <h2>Reminders</h2><div class="card"><p class="muted" style="margin-top:0">Biopsy results are due ${BIOPSY_DAYS} days after the procedure. Due cases show at the top of Today. When you save a biopsy case, you can also add a calendar alert. The alert says only "Check biopsy result" and the procedure, never the MRN.</p>
+ <div class="f"><label for="rt">Calendar alert time</label><input type="time" id="rt" value="${esc(settings.remindTime)}"></div>
+ ${'setAppBadge'in navigator&&'Notification'in window?`<div class="btns"><button class="btn sec" data-act="badge">Show due count on the app icon</button></div>`:''}</div>
+ <h2>Try it out</h2><div class="card"><p class="muted" style="margin-top:0">Load a few made-up cases to see how it works, then clear them.</p><div class="btns"><button class="btn sec" data-act="sample">Load sample cases</button><button class="btn danger" data-act="clearsample">Clear sample cases</button></div></div>
+ <p class="muted" style="text-align:center">GI Logbook ${VERSION}</p>`;
+ return h;
+}
+
+/* ---------- form ---------- */
+const lastUsed=(s,k)=>(settings.last[s]||{})[k];
+function suggestions(s,k){const seen=new Set(),out=[];for(const e of entries)if(e.section===s&&e[k]&&!seen.has(e[k])){seen.add(e[k]);out.push(e[k]);if(out.length>=40)break}return out}
+function openForm(s,e){
+ editing=e||null;
+ draft=e?JSON.parse(JSON.stringify(e)):{section:s,date:today(),mrn:'',flag:false};
+ if(!e)for(const f of SECTIONS[s].fields)if(f.remember&&lastUsed(s,f.k)!=null)draft[f.k]=lastUsed(s,f.k);
+ if(s==='endo'&&!draft.biopsy)draft.biopsy={taken:false};
+ $('#sheetTitle').textContent=(e?'Edit ':'New ')+SECTIONS[s].name.toLowerCase();
+ $('#del').hidden=!e;$('#saveAnother').hidden=!!e;
+ drawForm();$('#sheet').hidden=false;document.body.style.overflow='hidden';
+ if(!e)setTimeout(()=>{const m=$('#f-mrn');if(m)m.focus()},60);
+}
+function closeForm(){$('#sheet').hidden=true;document.body.style.overflow='';editing=draft=null}
+function chipsHTML(f){const val=draft[f.k],on=o=>f.multi?(val||[]).includes(o):val===o;
+ return `<div class="chips" role="group" aria-label="${esc(f.l)}">${f.o.map(o=>`<button type="button" class="chip" data-chip="${esc(f.k)}" data-o="${esc(o)}" aria-pressed="${on(o)}">${esc(o)}</button>`).join('')}</div>`}
+function seenHint(){const m=(draft.mrn||'').trim();if(!m)return '';const prev=entries.filter(e=>e.mrn===m&&(!editing||e.id!==editing.id));if(!prev.length)return '';
+ const p=prev[0];return `Seen before: ${prev.length} entr${prev.length===1?'y':'ies'}, last ${fmt(p.date)} (${SECTIONS[p.section].short}${summary(p)?', '+summary(p):''})`}
+function drawForm(){
+ const s=draft.section;let h='';
+ for(const f of SECTIONS[s].fields){
+  if(f.t==='datemrn')h+=`<div class="two"><div class="f"><label for="f-date">Date</label><input type="date" id="f-date" value="${esc(draft.date)}"></div><div class="f"><label for="f-mrn">MRN</label><input type="text" id="f-mrn" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(draft.mrn)}" placeholder="Type MRN"></div></div><p class="hint seen" id="seen" style="margin-top:-8px;margin-bottom:12px">${esc(seenHint())}</p>`;
+  else if(f.t==='chips')h+=`<div class="f"><span class="lab">${esc(f.l)}</span>${chipsHTML(f)}</div>`;
+  else if(f.t==='text'){const sg=f.list?suggestions(s,f.k):[];h+=`<div class="f"><label for="f-${f.k}">${esc(f.l)}</label><input type="text" id="f-${f.k}" data-k="${f.k}" value="${esc(draft[f.k])}" autocomplete="off" ${sg.length?`list="dl-${f.k}"`:''}>${sg.length?`<datalist id="dl-${f.k}">${sg.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}</div>`}
+  else if(f.t==='area')h+=`<div class="f"><label for="f-${f.k}">${esc(f.l)}</label><textarea id="f-${f.k}" data-k="${f.k}" rows="2">${esc(draft[f.k])}</textarea></div>`;
+  else if(f.t==='biopsy'){const b=draft.biopsy;const due=addDays(draft.date||today(),BIOPSY_DAYS);
+   h+=`<div class="f"><button type="button" class="toggle" id="t-bx" aria-pressed="${!!b.taken}"><span class="box">${b.taken?'✓':''}</span><span>Biopsy or sample sent<small>${b.taken?'Result check on '+esc(fmt(b.due||due))+' (day '+BIOPSY_DAYS+')':'Turn on to get the day '+BIOPSY_DAYS+' result reminder'}</small></span></button>
+   ${b.taken&&editing?`<div class="f" style="margin-top:10px"><label for="f-bxr">Biopsy result</label><textarea id="f-bxr" rows="2" placeholder="Type the result when it is out">${esc(b.result)}</textarea></div>`:''}</div>`}
+  else if(f.t==='flag')h+=`<div class="f"><button type="button" class="toggle flagt" id="t-flag" aria-pressed="${!!draft.flag}"><span class="box">${draft.flag?'★':''}</span><span>Flag for case report or series<small>${draft.flag?'Flagged':'Tap if this case is worth writing up'}</small></span></button>${draft.flag?`<input type="text" id="f-flagNote" data-k="flagNote" style="margin-top:8px" placeholder="Why it is interesting (optional)" value="${esc(draft.flagNote)}">`:''}</div>`;
+ }
+ h+='<p class="err" id="err"></p>';
+ $('#form').innerHTML=h;
+}
+function readInputs(){
+ const d=$('#f-date');if(d)draft.date=d.value;
+ const m=$('#f-mrn');if(m)draft.mrn=m.value.trim();
+ document.querySelectorAll('#form [data-k]').forEach(i=>draft[i.dataset.k]=i.value.trim());
+ const r=$('#f-bxr');if(r&&draft.biopsy){draft.biopsy.result=r.value.trim();if(draft.biopsy.result&&!draft.biopsy.resultDate)draft.biopsy.resultDate=today();if(!draft.biopsy.result)delete draft.biopsy.resultDate}
+}
+function validate(){
+ if(!draft.date)return 'Pick a date.';
+ if(!draft.mrn)return 'Type the MRN.';
+ for(const f of SECTIONS[draft.section].fields)if(f.req){const v=draft[f.k];if(!v||(Array.isArray(v)&&!v.length))return 'Pick or type: '+f.l.replace(' (optional)','')+'.'}
+ return '';
+}
+async function save(another){
+ readInputs();const msg=validate();if(msg){$('#err').textContent=msg;return}
+ const e=draft,s=e.section,isNew=!editing,now=new Date().toISOString();
+ if(isNew){e.id=uid();e.created=now}
+ e.updated=now;
+ if(e.biopsy&&e.biopsy.taken){if(!e.biopsy.resultDate)e.biopsy.due=addDays(e.date,BIOPSY_DAYS)}
+ settings.last[s]=settings.last[s]||{};for(const f of SECTIONS[s].fields)if(f.remember&&e[f.k])settings.last[s][f.k]=e[f.k];
+ try{await store.put(e)}catch(err){$('#err').textContent='Could not save on this phone. '+(err&&err.name||'');return}
+ const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);
+ sortE();saveSettings();
+ const bxNew=isNew&&e.biopsy&&e.biopsy.taken;
+ if(another){openForm(s)}else closeForm();
+ render();
+ if(bxNew)toast(`Saved. Biopsy check on ${fmt(e.biopsy.due)}.`,'Add calendar alert',()=>calendar(e));
+ else toast(isNew?'Saved':'Changes saved');
+}
+async function removeEntry(){
+ const e=editing;if(!e)return;
+ const ok=await ask('Delete this entry?','MRN '+e.mrn+', '+fmt(e.date)+'. You can undo right after.','Delete');if(!ok)return;
+ await store.del(e.id);entries=entries.filter(x=>x.id!==e.id);closeForm();render();
+ toast('Entry deleted','Undo',async()=>{await store.put(e);entries.push(e);sortE();render()});
+}
+
+/* ---------- day-3 biopsy ---------- */
+function resultDialog(e){
+ const w=document.createElement('div');w.className='dlg';
+ w.innerHTML=`<div class="in"><h3>Biopsy result</h3><p class="muted" style="margin-top:-4px">MRN ${esc(e.mrn)} · ${esc((e.proc||[]).join(' + '))} on ${esc(fmt(e.date))}</p><textarea id="rr" rows="3" placeholder="Type the result">${esc(e.biopsy.result)}</textarea><div class="btns" style="margin-top:10px"><button class="btn" data-x="save">Save result</button><button class="btn sec" data-x="later">Remind me tomorrow</button><button class="btn sec" data-x="open">Open entry</button><button class="btn sec" data-x="close">Close</button></div></div>`;
+ document.body.appendChild(w);setTimeout(()=>w.querySelector('#rr').focus(),50);
+ w.addEventListener('click',async ev=>{const x=ev.target.dataset.x;if(!x&&ev.target!==w)return;
+  if(x==='save'){const r=w.querySelector('#rr').value.trim();if(!r){w.querySelector('#rr').focus();return}e.biopsy.result=r;e.biopsy.resultDate=today();e.updated=new Date().toISOString();await store.put(e);toast('Result saved')}
+  if(x==='later'){e.biopsy.due=addDays(today(),1);e.updated=new Date().toISOString();await store.put(e);toast('Moved to tomorrow')}
+  w.remove();render();if(x==='open')openForm('endo',e)});
+}
+function icsDate(s,t){return s.replace(/-/g,'')+'T'+t.replace(':','')+'00'}
+function calendar(e){
+ const t=settings.remindTime||'09:00',start=icsDate(e.biopsy.due,t);
+ const [h,m]=t.split(':').map(Number),end=icsDate(e.biopsy.due,pad((h+(m>=45?1:0))%24)+':'+pad((m+15)%60));
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ const what=(e.proc||[]).join(' + ')+' on '+fmt(e.date);
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GI Logbook//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+e.id+'@gi-logbook','DTSTAMP:'+stamp,'DTSTART:'+start,'DTEND:'+end,'SUMMARY:Check biopsy result','DESCRIPTION:'+what.replace(/[,;]/g,m=>'\\'+m)+'. Open GI Logbook to see the case.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Check biopsy result','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ giveFile('biopsy-check-'+e.biopsy.due+'.ics',ics,'text/calendar',true);
+}
+async function updateBadge(){try{if('setAppBadge'in navigator){const n=dueList().filter(e=>e.biopsy.due<=today()).length;n?await navigator.setAppBadge(n):await navigator.clearAppBadge()}}catch(e){}}
+
+/* ---------- files ---------- */
+function giveFile(name,text,type,preferOpen){
+ const blob=new Blob([text],{type});
+ try{const file=new File([blob],name,{type});
+  if(!preferOpen&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return true}}catch(e){}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}catch(e){toast('This browser would not save the file.');return false}
+}
+function backup(){
+ const data={app:'gi-logbook',version:VERSION,exported:new Date().toISOString(),entries};
+ if(giveFile('gi-logbook-backup-'+today()+'.json',JSON.stringify(data,null,1),'application/json')){settings.lastBackup=new Date().toISOString();saveSettings();render()}
+}
+function csv(){
+ const cols=['section','date','mrn','proc','thera','indication','findings','role','supervisor','comp','reason','visit','diagnosis','plan','biopsy','biopsy_due','biopsy_result','flag','flag_note','notes'];
+ const q=v=>{v=v==null?'':Array.isArray(v)?v.join('; '):String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const rows=entries.map(e=>[SECTIONS[e.section].short,e.date,e.mrn,e.proc,e.thera,e.indication,e.findings,e.role,e.supervisor,e.comp,e.reason,e.visit,e.diagnosis,e.plan,e.biopsy&&e.biopsy.taken?'yes':'',e.biopsy&&e.biopsy.taken?e.biopsy.due:'',e.biopsy&&e.biopsy.result,e.flag?'yes':'',e.flagNote,e.notes].map(q).join(','));
+ giveFile('gi-logbook-'+today()+'.csv','﻿'+[cols.join(','),...rows].join('\r\n'),'text/csv');
+}
+async function importFile(file){
+ let data;try{data=JSON.parse(await file.text())}catch(e){toast('That file is not a logbook backup.');return}
+ if(!data||data.app!=='gi-logbook'||!Array.isArray(data.entries)){toast('That file is not a logbook backup.');return}
+ const valid=data.entries.filter(e=>e&&typeof e.id==='string'&&SECTIONS[e.section]&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||''));
+ const ok=await ask('Restore this backup?',`${valid.length} entries from ${fmt(String(data.exported||'').slice(0,10))||'the file'}. Entries already here are kept. Where both have the same entry, the newer one wins.`,'Restore');if(!ok)return;
+ let added=0;const map=new Map(entries.map(e=>[e.id,e]));
+ for(const e of valid){const cur=map.get(e.id);if(!cur||String(e.updated||'')>String(cur.updated||'')){await store.put(e);map.set(e.id,e);added++}}
+ entries=[...map.values()];sortE();render();toast(added+' entries restored');
+}
+async function loadSample(){
+ const t=today(),mk=(o)=>({id:uid(),created:new Date().toISOString(),updated:new Date().toISOString(),sample:true,flag:false,...o});
+ const s=[
+  mk({section:'endo',date:addDays(t,-3),mrn:'900001',proc:['EGD'],indication:'Dyspepsia',findings:'Antral gastritis',thera:['Biopsy'],role:'Did, supervised',supervisor:'Sample consultant',biopsy:{taken:true,due:t}}),
+  mk({section:'endo',date:addDays(t,-1),mrn:'900002',proc:['Colonoscopy'],indication:'Iron deficiency anemia',findings:'Sigmoid polyp 8 mm',thera:['Polypectomy','Biopsy'],role:'Assisted',supervisor:'Sample consultant',biopsy:{taken:true,due:addDays(t,2)}}),
+  mk({section:'endo',date:t,mrn:'900003',proc:['ERCP'],indication:'CBD stones',findings:'Two CBD stones',thera:['Sphincterotomy','Stone extraction'],role:'Observed',supervisor:'Sample consultant',biopsy:{taken:false},flag:true,flagNote:'Unusual anatomy'}),
+  mk({section:'ip',date:t,mrn:'900004',reason:'GI bleed',diagnosis:'Variceal bleed',plan:'Octreotide, EGD in 12 hours'}),
+  mk({section:'opd',date:t,mrn:'900002',visit:'Follow-up',diagnosis:'Iron deficiency anemia',plan:'Review histology'})];
+ for(const e of s)await store.put(e);entries.push(...s);sortE();view='home';render();toast('5 sample cases added');
+}
+async function clearSample(){const s=entries.filter(e=>e.sample);for(const e of s)await store.del(e.id);entries=entries.filter(e=>!e.sample);render();toast(s.length+' sample cases cleared')}
+
+/* ---------- small UI helpers ---------- */
+let toastT;
+function toast(msg,label,fn){
+ document.querySelectorAll('.toast').forEach(t=>t.remove());clearTimeout(toastT);
+ const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.innerHTML=`<span>${esc(msg)}</span>${label?`<button>${esc(label)}</button>`:''}`;
+ if(label)t.querySelector('button').onclick=()=>{t.remove();fn()};
+ document.body.appendChild(t);toastT=setTimeout(()=>t.remove(),label?7000:2500);
+}
+function ask(title,text,yes){return new Promise(res=>{const w=document.createElement('div');w.className='dlg';
+ w.innerHTML=`<div class="in"><h3>${esc(title)}</h3><p class="muted">${esc(text)}</p><div class="btns"><button class="btn ${yes==='Delete'?'danger':''}" data-x="1">${esc(yes)}</button><button class="btn sec" data-x="0">Cancel</button></div></div>`;
+ document.body.appendChild(w);w.addEventListener('click',ev=>{const x=ev.target.dataset.x;if(x==null&&ev.target!==w)return;w.remove();res(x==='1')})})}
+
+/* ---------- events ---------- */
+$('#nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;view=b.dataset.v;query='';filter='all';render();scrollTo(0,0)});
+$('#fab').onclick=()=>openForm(view);
+$('#view').addEventListener('click',ev=>{
+ const t=ev.target;
+ const add=t.closest('[data-add]');if(add)return openForm(add.dataset.add);
+ const due=t.closest('[data-due]');if(due){const e=entries.find(x=>x.id===due.dataset.due);if(e)resultDialog(e);return}
+ if(t.closest('[data-goflag]')){view='endo';filter='flag';const s=['endo','ip','opd'].find(s=>bySec(s).some(e=>e.flag));view=s||'endo';render();return}
+ const row=t.closest('.row[data-id]');if(row){const e=entries.find(x=>x.id===row.dataset.id);if(e)openForm(e.section,e);return}
+ const fb=t.closest('[data-filter]');if(fb){filter=fb.dataset.filter;render();return}
+ const act=t.closest('[data-act]');if(act){const a=act.dataset.act;
+  if(a==='backup')backup();if(a==='csv')csv();if(a==='import')$('#importFile').click();if(a==='sample')loadSample();if(a==='clearsample')clearSample();
+  if(a==='badge'){Notification.requestPermission().then(p=>{toast(p==='granted'?'The icon will show how many results are due.':'Permission not given.');updateBadge()}).catch(()=>{})}}
+});
+$('#view').addEventListener('input',ev=>{if(ev.target.id==='q'){query=ev.target.value;const pos=ev.target.selectionStart;render();const q=$('#q');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}});
+$('#view').addEventListener('change',ev=>{if(ev.target.id==='rt'&&ev.target.value){settings.remindTime=ev.target.value;saveSettings();toast('Alert time saved')}});
+$('#importFile').addEventListener('change',ev=>{const f=ev.target.files[0];if(f)importFile(f);ev.target.value=''});
+$('#form').addEventListener('click',ev=>{
+ const c=ev.target.closest('[data-chip]');
+ if(c){readInputs();const f=SECTIONS[draft.section].fields.find(f=>f.k===c.dataset.chip),o=c.dataset.o;
+  if(f.multi){const a=new Set(draft[f.k]||[]);a.has(o)?a.delete(o):a.add(o);draft[f.k]=f.o.filter(x=>a.has(x));
+   if(f.k==='thera'&&(o==='Biopsy'||o==='FNA / FNB')&&a.has(o)&&draft.biopsy&&!draft.biopsy.taken){draft.biopsy.taken=true;draft.biopsy.due=addDays(draft.date,BIOPSY_DAYS)}}
+  else draft[f.k]=draft[f.k]===o?'':o;
+  drawForm();return}
+ if(ev.target.closest('#t-bx')){readInputs();draft.biopsy.taken=!draft.biopsy.taken;if(draft.biopsy.taken)draft.biopsy.due=addDays(draft.date,BIOPSY_DAYS);drawForm();return}
+ if(ev.target.closest('#t-flag')){readInputs();draft.flag=!draft.flag;drawForm();if(draft.flag)$('#f-flagNote').focus();return}
+});
+$('#form').addEventListener('input',ev=>{if(ev.target.id==='f-mrn'){draft.mrn=ev.target.value.trim();$('#seen').textContent=seenHint()}});
+$('#form').addEventListener('change',ev=>{if(ev.target.id==='f-date'&&draft.biopsy&&draft.biopsy.taken){readInputs();draft.biopsy.due=addDays(draft.date,BIOPSY_DAYS);drawForm()}});
+$('#save').onclick=()=>save(false);
+$('#saveAnother').onclick=()=>save(true);
+$('#cancel').onclick=closeForm;
+$('#del').onclick=removeEntry;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#sheet').hidden)render()});
+
+(async()=>{
+ await store.open();
+ try{entries=(await store.all())||[];const s=await store.get('settings');if(s)settings={...settings,...s,last:{...(s.last||{})}}}catch(e){entries=[]}
+ sortE();render();
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+ try{if('serviceWorker'in navigator&&!isPreview&&window.isSecureContext)navigator.serviceWorker.register('sw.js')}catch(e){}
+})();
+}
+</script>
+</body>
+</html>
