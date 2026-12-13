@@ -74,6 +74,12 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc2);ou
 .f .chips{display:flex;flex-wrap:wrap;gap:7px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .two>.f{overflow:hidden;padding:2px;margin:-2px -2px 12px}
+.selbar{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom));z-index:6;background:var(--card);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center}
+.selbar[hidden]{display:none}
+.selbar span{flex:1;font-weight:600}
+.ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-weight:700}
+.row.on .ck{background:var(--warn);border-color:var(--warn);color:#fff}
+.row.on{background:var(--warnbg)}
 .delrow{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
 .delrow .btn{width:100%}
 .hint{font-size:13px;color:var(--soft);margin:5px 2px 0}
@@ -127,6 +133,7 @@ th:first-child,td:first-child{text-align:start}
 <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
 </nav>
 <button class="fab" id="fab" hidden>+ Add</button>
+<div class="selbar" id="selbar" hidden><span id="selCount">0 selected</span><button class="btn sec" id="selAll">Select all</button><button class="btn danger" id="selDel">Delete</button></div>
 <section class="sheet" id="sheet" hidden>
 <div class="top"><button class="link" id="cancel">Cancel</button><h2 id="sheetTitle"></h2><button class="link danger" id="del" hidden>Delete</button></div>
 <div class="body"><div class="inner" id="form"></div></div>
@@ -135,7 +142,7 @@ th:first-child,td:first-child{text-align:start}
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <script>
 {
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -196,6 +203,7 @@ const store={db:null,mem:null,
  set(k,v){if(this.mem){this.mem.kv[k]=v;return Promise.resolve()}return this.run('kv','readwrite',s=>s.put(v,k))}
 };
 
+let selecting=false,sel=new Set();
 let entries=[],settings={remindTime:'09:00',lastBackup:null,last:{}},view='home',query='',filter='all',editing=null,draft=null;
 const isPreview=/claude|claudeusercontent|localhost-preview/.test(location.hostname);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -224,14 +232,17 @@ function biopsyPill(e){
  const n=dd(e.biopsy.due,today());
  return n<=0?`<span class="pill due">Biopsy ${n<0?'overdue':'due today'}</span>`:`<span class="pill">Biopsy due ${esc(fmt(e.biopsy.due))}</span>`;
 }
-function rowHTML(e,showSec){
- return `<div class="row" data-id="${esc(e.id)}"><div class="main"><div><b>MRN ${esc(e.mrn)}</b> <span class="muted">· ${esc(fmt(e.date))}${showSec?' · '+SECTIONS[e.section].short:''}</span>${e.sample?' <span class="pill">sample</span>':''}</div><div>${esc(summary(e))}</div>${sub(e)?`<div class="sub">${esc(sub(e))}</div>`:''}</div><div style="display:grid;gap:4px;justify-items:end">${e.flag?'<span class="pill flag">★ Case</span>':''}${biopsyPill(e)}</div></div>`;
+function rowHTML(e,showSec,ck){
+ return `<div class="row${ck&&sel.has(e.id)?' on':''}" data-id="${esc(e.id)}">${ck?`<span class="ck">${sel.has(e.id)?'✓':''}</span>`:''}<div class="main"><div><b>MRN ${esc(e.mrn)}</b> <span class="muted">· ${esc(fmt(e.date))}${showSec?' · '+SECTIONS[e.section].short:''}</span>${e.sample?' <span class="pill">sample</span>':''}</div><div>${esc(summary(e))}</div>${sub(e)?`<div class="sub">${esc(sub(e))}</div>`:''}</div><div style="display:grid;gap:4px;justify-items:end">${e.flag?'<span class="pill flag">★ Case</span>':''}${biopsyPill(e)}</div></div>`;
 }
 
 /* ---------- views ---------- */
 function render(){
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
- $('#fab').hidden=!SECTIONS[view];
+ if(!SECTIONS[view]){selecting=false;sel.clear()}
+ $('#fab').hidden=!SECTIONS[view]||selecting;
+ $('#selbar').hidden=!selecting;
+ $('#selCount').textContent=sel.size+' selected';$('#selDel').disabled=!sel.size;$('#selDel').textContent=sel.size?'Delete '+sel.size:'Delete';
  if(SECTIONS[view])$('#fab').textContent='+ '+SECTIONS[view].name;
  $('#hdrCount').textContent=entries.length?entries.length+' entries':'';
  const v=$('#view');
@@ -258,16 +269,18 @@ function homeHTML(){
  return h;
 }
 function match(e,q){if(!q)return true;q=q.toLowerCase();return JSON.stringify([e.mrn,summary(e),sub(e),e.findings,e.notes,e.flagNote,e.biopsy&&e.biopsy.result]).toLowerCase().includes(q)}
+function shown(s){let list=bySec(s);
+ if(filter==='flag')list=list.filter(e=>e.flag);
+ if(filter==='bx')list=list.filter(e=>e.biopsy&&e.biopsy.taken&&!e.biopsy.resultDate);
+ return list.filter(e=>match(e,query))}
 function listHTML(s){
  const sec=SECTIONS[s];let list=bySec(s);
  const f=[['all','All'],['flag','★ Flagged']];if(s==='endo')f.push(['bx','Biopsy pending']);
- if(filter==='flag')list=list.filter(e=>e.flag);
- if(filter==='bx')list=list.filter(e=>e.biopsy&&e.biopsy.taken&&!e.biopsy.resultDate);
- list=list.filter(e=>match(e,query));
- let h=`<h2>${sec.name} <span class="muted">(${bySec(s).length})</span></h2><div class="search"><input type="search" id="q" placeholder="Search MRN, diagnosis, findings" value="${esc(query)}" inputmode="search"></div><div class="filters">${f.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}</div>`;
+ list=shown(s);
+ let h=`<h2>${sec.name} <span class="muted">(${bySec(s).length})</span></h2><div class="search"><input type="search" id="q" placeholder="Search MRN, diagnosis, findings" value="${esc(query)}" inputmode="search"></div><div class="filters">${f.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}${bySec(s).length?`<button class="chip" data-act="select" aria-pressed="${selecting}" style="margin-inline-start:auto">${selecting?'Done':'Select'}</button>`:''}</div>${selecting?'<p class="muted" style="margin:-2px 2px 8px">Tap entries to tick them, then tap Delete.</p>':''}`;
  if(!list.length)return h+`<div class="card empty">${bySec(s).length?'No matches.':'No '+sec.name.toLowerCase()+' entries yet. Tap + to add one.'}</div>`;
  let last='',out='';
- for(const e of list.slice(0,300)){if(e.date!==last){if(out)out+='</div>';out+=`<div class="datehead">${esc(fmt(e.date))}</div><div class="card" style="padding:4px 12px">`;last=e.date}out+=rowHTML(e)}
+ for(const e of list.slice(0,300)){if(e.date!==last){if(out)out+='</div>';out+=`<div class="datehead">${esc(fmt(e.date))}</div><div class="card" style="padding:4px 12px">`;last=e.date}out+=rowHTML(e,0,selecting)}
  out+='</div>';if(list.length>300)out+=`<p class="muted">Showing the newest 300. Search to find older ones.</p>`;
  return h+out;
 }
@@ -436,16 +449,18 @@ function ask(title,text,yes){return new Promise(res=>{const w=document.createEle
  document.body.appendChild(w);w.addEventListener('click',ev=>{const x=ev.target.dataset.x;if(x==null&&ev.target!==w)return;w.remove();res(x==='1')})})}
 
 /* ---------- events ---------- */
-$('#nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;view=b.dataset.v;query='';filter='all';render();scrollTo(0,0)});
+$('#nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;view=b.dataset.v;query='';filter='all';selecting=false;sel.clear();render();scrollTo(0,0)});
 $('#fab').onclick=()=>openForm(view);
 $('#view').addEventListener('click',ev=>{
  const t=ev.target;
  const add=t.closest('[data-add]');if(add)return openForm(add.dataset.add);
  const due=t.closest('[data-due]');if(due){const e=entries.find(x=>x.id===due.dataset.due);if(e)resultDialog(e);return}
  if(t.closest('[data-goflag]')){view='endo';filter='flag';const s=['endo','ip','opd'].find(s=>bySec(s).some(e=>e.flag));view=s||'endo';render();return}
- const row=t.closest('.row[data-id]');if(row){const e=entries.find(x=>x.id===row.dataset.id);if(e)openForm(e.section,e);return}
+ const row=t.closest('.row[data-id]');if(row&&selecting){const id=row.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);render();return}
+ if(row){const e=entries.find(x=>x.id===row.dataset.id);if(e)openForm(e.section,e);return}
  const fb=t.closest('[data-filter]');if(fb){filter=fb.dataset.filter;render();return}
  const act=t.closest('[data-act]');if(act){const a=act.dataset.act;
+  if(a==='select'){selecting=!selecting;sel.clear();render();return}
   if(a==='backup')backup();if(a==='csv')csv();if(a==='import')$('#importFile').click();if(a==='sample')loadSample();if(a==='clearsample')clearSample();
   if(a==='badge'){Notification.requestPermission().then(p=>{toast(p==='granted'?'The icon will show how many results are due.':'Permission not given.');updateBadge()}).catch(()=>{})}}
 });
@@ -464,6 +479,11 @@ $('#form').addEventListener('click',ev=>{
 });
 $('#form').addEventListener('input',ev=>{if(ev.target.id==='f-mrn'){draft.mrn=ev.target.value.trim();$('#seen').textContent=seenHint()}});
 $('#form').addEventListener('change',ev=>{if(ev.target.id==='f-date'&&draft.biopsy&&draft.biopsy.taken){readInputs();draft.biopsy.due=addDays(draft.date,BIOPSY_DAYS);drawForm()}});
+$('#selAll').onclick=()=>{const l=shown(view);const all=l.every(e=>sel.has(e.id));l.forEach(e=>all?sel.delete(e.id):sel.add(e.id));render()};
+$('#selDel').onclick=async()=>{const gone=entries.filter(e=>sel.has(e.id));if(!gone.length)return;
+ const ok=await ask('Delete '+gone.length+' entr'+(gone.length===1?'y':'ies')+'?','This removes them from this phone. You can undo right after.','Delete');if(!ok)return;
+ for(const e of gone)await store.del(e.id);entries=entries.filter(e=>!sel.has(e.id));selecting=false;sel.clear();render();
+ toast(gone.length+' deleted','Undo',async()=>{for(const e of gone)await store.put(e);entries.push(...gone);sortE();render()})};
 $('#save').onclick=()=>save(false);
 $('#saveAnother').onclick=()=>save(true);
 $('#cancel').onclick=closeForm;
