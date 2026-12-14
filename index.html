@@ -26,7 +26,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;display:flex;align-items:center;gap:10px}
 header h1{font-size:20px;margin:0;font-weight:700;flex:1;letter-spacing:-.01em}
 header small{opacity:.85;font-size:13px}
-main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+main{padding:14px 14px calc(140px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--soft);display:grid;justify-items:center;gap:2px;min-height:56px}
 nav button svg{width:24px;height:24px}
@@ -142,7 +142,7 @@ th:first-child,td:first-child{text-align:start}
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <script>
 {
-const VERSION='1.0.3';
+const VERSION='1.0.4';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -292,10 +292,10 @@ function moreHTML(){
  for(const e of endo){for(const p of e.proc||[]){pc[p]=(pc[p]||0)+1;grid[p]=grid[p]||{};const r=e.role||'Not set';grid[p][r]=(grid[p][r]||0)+1}for(const t of e.thera||[])tc[t]=(tc[t]||0)+1}
  const rc={};for(const e of real.filter(e=>e.section==='ip'))rc[e.reason]=(rc[e.reason]||0)+1;
  const ym=today().slice(0,7),month=real.filter(e=>e.date.startsWith(ym)).length;
- const roles=[...ROLES,'Not set'].filter(r=>Object.values(grid).some(g=>g[r]));
+ const ROLE_SHORT={'Observed':'Obs','Assisted':'Asst','Did, supervised':'Sup','Did, independent':'Ind','Not set':'None'};const roles=[...ROLES,'Not set'].filter(r=>Object.values(grid).some(g=>g[r]));
  let h=`<h2>Your numbers</h2><div class="card nums"><div><b>${endo.length}</b><span>Endoscopy</span></div><div><b>${bySec('ip').length}</b><span>Inpatient</span></div><div><b>${bySec('opd').length}</b><span>Clinic</span></div></div>
  <div class="card"><h3>Procedures</h3><p class="muted" style="margin-top:-4px">${month} entries this month in all sections.</p>${bars(pc)}</div>`;
- if(roles.length)h+=`<div class="card"><h3>Procedures by your role</h3><div class="scroll"><table><thead><tr><th>Procedure</th>${roles.map(r=>`<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${Object.keys(grid).map(p=>`<tr><td>${esc(p)}</td>${roles.map(r=>`<td>${grid[p][r]||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+ if(roles.length)h+=`<div class="card"><h3>Procedures by your role</h3><div class="scroll"><table><thead><tr><th>Procedure</th>${roles.map(r=>`<th title="${esc(r)}">${esc(ROLE_SHORT[r]||r)}</th>`).join('')}</tr></thead><tbody>${Object.keys(grid).map(p=>`<tr><td>${esc(p)}</td>${roles.map(r=>`<td>${grid[p][r]||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted" style="margin:8px 0 0;font-size:12px">${roles.filter(r=>ROLE_SHORT[r]).map(r=>ROLE_SHORT[r]+': '+esc(r.toLowerCase())).join(' · ')}</p></div>`;
  h+=`<div class="card"><h3>What was done</h3>${bars(tc)}</div><div class="card"><h3>Inpatient consults by reason</h3>${bars(rc)}</div>`;
  h+=`<h2>Backup</h2><div class="card"><p class="muted" style="margin-top:0">Entries are stored only on this phone. Nothing is sent anywhere. Save a backup file to Files or iCloud Drive every week. If you delete the app icon, the entries go with it.</p>
  <p style="margin:6px 0 10px"><b>Last backup:</b> ${settings.lastBackup?esc(fmt(settings.lastBackup.slice(0,10))):'never'}</p>
@@ -481,7 +481,7 @@ $('#form').addEventListener('input',ev=>{if(ev.target.id==='f-mrn'){draft.mrn=ev
 $('#form').addEventListener('change',ev=>{if(ev.target.id==='f-date'&&draft.biopsy&&draft.biopsy.taken){readInputs();draft.biopsy.due=addDays(draft.date,BIOPSY_DAYS);drawForm()}});
 $('#selAll').onclick=()=>{const l=shown(view);const all=l.every(e=>sel.has(e.id));l.forEach(e=>all?sel.delete(e.id):sel.add(e.id));render()};
 $('#selDel').onclick=async()=>{const gone=entries.filter(e=>sel.has(e.id));if(!gone.length)return;
- const ok=await ask('Delete '+gone.length+' entr'+(gone.length===1?'y':'ies')+'?','This removes them from this phone. You can undo right after.','Delete');if(!ok)return;
+ const ok=await ask('Delete '+gone.length+' entr'+(gone.length===1?'y':'ies')+'?',(gone.length===1?'This removes it':'This removes them')+' from this phone. You can undo right after.','Delete');if(!ok)return;
  for(const e of gone)await store.del(e.id);entries=entries.filter(e=>!sel.has(e.id));selecting=false;sel.clear();render();
  toast(gone.length+' deleted','Undo',async()=>{for(const e of gone)await store.put(e);entries.push(...gone);sortE();render()})};
 $('#save').onclick=()=>save(false);
